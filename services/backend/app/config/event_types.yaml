@@ -1,0 +1,25 @@
+# services/backend/app/config/event_types.yaml
+event_types:
+  platform_overload_risk:
+    title: Platforma həddaşma riski
+    severity_levels:
+      warning:
+        platform_load_min: 0.70
+      critical:
+        platform_load_min: 0.85
+    recommended_action_ids:
+      - redirect_passengers
+      - increase_train_frequency
+      - send_staff_to_platform
+
+  transfer_congestion_risk:
+    title: Keçid tıxanması riski
+    severity_levels:
+      warning:
+        queue_min: 100
+      critical:
+        queue_min: 300
+    recommended_action_ids:
+      - redirect_passengers
+      - open_extra_passage
+      - send_staff_to_transfer

@@ -1,0 +1,17 @@
+# services/backend/app/config/operator_actions.yaml
+operator_actions:
+  redirect_passengers:
+    title: Girişi Bağla
+    description: Stansiyaya girişi məhdudlaşdırın — sərnişinləri qonşu stansiyalara yönləndirin.
+
+  increase_train_frequency:
+    title: Qatarları Artır
+    description: Hərəkət intervalını azaldın — xəttə əlavə qatarlar buraxın.
+
+  send_staff_to_platform:
+    title: İşçi Göndər
+    description: Sərnişin axınını idarə etmək üçün platformaya əməkdaşlar göndərin.
+
+  open_extra_passage:
+    title: Eskalatoru Dəyiş
+    description: Eskalatoru lazımi istiqamətə keçirin və ya əlavə keçid açın.

@@ -1,0 +1,28 @@
+services:
+  preprocess:
+    build:
+      context: ./services/preprocessing
+    volumes:
+      - ./data/raw:/app/data/raw:ro
+      - ./data/compact:/app/data/compact
+    command: python scripts/build_compact_layer.py
+
+  backend:
+    build:
+      context: ./services/backend
+    volumes:
+      - ./data/compact:/app/data/compact:ro
+      - ./services/backend/app:/app/app
+    ports:
+      - "8000:8000"
+
+  frontend:
+    build:
+      context: ./services/frontend
+    volumes:
+      - ./services/frontend/src:/app/src
+      - ./services/frontend/index.html:/app/index.html
+    ports:
+      - "3000:3000"
+    depends_on:
+      - backend

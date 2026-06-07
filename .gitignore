@@ -1,0 +1,74 @@
+# Personal / private data
+# (Generated/collected locally; do not commit)
+
+data/raw/
+# If you also have personal/experimental compact outputs, ignore them too:
+data/compact/
+
+# Local environment / secrets
+.env
+.env.*
+*.env
+
+# SSH keys / certificates
+id_rsa
+id_ecdsa
+id_ed25519
+*.pem
+*.key
+*.crt
+*.cer
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/*
+!.vscode/settings.json
+!.vscode/tasks.json
+!.vscode/launch.json
+
+# Logs
+*.log
+
+
+node_modules
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+.venv/
+venv/
+env/
+ENV/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.tox/
+.coverage
+.coverage.*
+htmlcov/
+*.egg-info/
+build/
+dist/
+
+# Frontend / Node build output
+.next/
+.parcel-cache/
+.vite/
+.eslintcache
+
+# Editors / IDEs
+.idea/
+*.swp
+*.swo
+*~
+.vs/
+
+# OS
+Desktop.ini
+
+# Docker / runtime
+*.pid

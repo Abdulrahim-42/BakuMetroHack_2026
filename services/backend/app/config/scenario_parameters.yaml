@@ -1,0 +1,23 @@
+# services/backend/app/config/scenario_parameters.yaml
+scenario_parameters:
+  entries_multiplier:
+    title: Entries multiplier
+    description: Multiplies station passenger entries.
+    type: number
+    default: 1.0
+    min: 0.0
+    max: 5.0
+
+  capacity_multiplier:
+    title: Capacity multiplier
+    description: Multiplies platform and transfer capacity.
+    type: number
+    default: 1.0
+    min: 0.0
+    max: 2.0
+
+  station_closed:
+    title: Station closed
+    description: Forces station entries and capacity to zero.
+    type: boolean
+    default: false

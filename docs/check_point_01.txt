@@ -1,0 +1,906 @@
+## 1. Project structure
+
+```text
+MetroBAKU/
+├── Makefile
+├── docker-compose.yml
+├── data/
+│   ├── raw/
+│   └── compact/
+├── docs/
+└── services/
+    ├── preprocessing/
+    ├── backend/
+    └── frontend/
+```
+
+---
+
+## 2. Preprocessing
+
+### Реализовано
+
+Сервис:
+
+```text
+services/preprocessing/
+```
+
+Команды:
+
+```bash
+make preprocess
+make preprocess-build
+make preprocess-inspect
+```
+
+Созданы compact parquet datasets:
+
+```text
+data/compact/station_flow_15min.parquet
+data/compact/station_daily_profile.parquet
+data/compact/realtime_entry_proxy.parquet
+data/compact/station_capacity_model.parquet
+data/compact/wagon_density_profile.parquet
+data/compact/timetable_structured.parquet
+```
+
+### Источники
+
+```text
+Clean_passenger_data_01012025-31032026.csv
+total_data_15min.csv
+QR 16.02.2026.csv
+NFC 16.02.2026.csv
+SC 16.02.2026.csv
+Passenger_density_16.02.2026.xlsx
+Infrastructure info.xlsx
+timetable PDFs
+```
+
+### Реализован inspect
+
+Файл:
+
+```text
+services/preprocessing/scripts/inspect_compact_layer.py
+```
+
+Проверяет:
+
+```text
+filename
+row count
+columns
+timestamp range
+station count
+sample rows
+```
+
+### Текущий результат compact layer
+
+```text
+realtime_entry_proxy.parquet
+station_capacity_model.parquet
+station_daily_profile.parquet
+station_flow_15min.parquet
+timetable_structured.parquet
+wagon_density_profile.parquet
+```
+
+### Нормализация
+
+Реализована нормализация `station_id`:
+
+```text
+20 Yanvar → 20_yanvar
+28 May → 28_may
+Nəriman Nərimanov → nerimanov через aliases
+```
+
+### Техдолг
+
+Запомнено:
+
+```text
+validate_compact_layer.py
+```
+
+Должен падать при:
+
+```text
+missing required parquet files
+null station_id
+negative entries
+timestamp not aligned to 15-minute bins
+load outside 0..1.2
+duplicate timestamp + station_id
+```
+
+---
+
+## 3. Docker / Makefile
+
+### Реализовано
+
+Общий root Makefile:
+
+```text
+Makefile
+```
+
+Сервисные Makefile:
+
+```text
+services/preprocessing/Makefile
+services/backend/Makefile
+services/frontend/Makefile
+```
+
+### Рабочие команды
+
+```bash
+make preprocess
+make preprocess-inspect
+make backend-build
+make backend-up
+make backend-bup
+make backend-logs
+make down
+make clean
+```
+
+### Docker Compose
+
+Сервисы:
+
+```text
+preprocess
+backend
+frontend placeholder
+```
+
+Backend читает:
+
+```text
+./data/compact:/app/data/compact:ro
+```
+
+Preprocessing пишет:
+
+```text
+./data/compact
+```
+
+---
+
+## 4. Backend
+
+Сервис:
+
+```text
+services/backend/
+```
+
+Stack:
+
+```text
+FastAPI
+Uvicorn
+Pandas
+PyArrow
+Pydantic
+PyYAML
+```
+
+Backend запущен и проверен:
+
+```bash
+curl http://localhost:8000/health
+```
+
+Ответ:
+
+```json
+{"status":"ok"}
+```
+
+---
+
+# 4.1 Backend core
+
+## Config
+
+Используются YAML-конфиги:
+
+```text
+services/backend/app/config/event_types.yaml
+services/backend/app/config/operator_actions.yaml
+services/backend/app/config/scenario_parameters.yaml
+services/backend/app/config/metro_lines.yaml
+services/backend/app/config/station_aliases.yaml
+services/backend/app/config/severity.yaml
+services/backend/app/config/event_thresholds.yaml
+```
+
+## Data repository
+
+Файл:
+
+```text
+services/backend/app/core/data_repository.py
+```
+
+Загружает compact parquet:
+
+```text
+station_flow_15min
+station_daily_profile
+realtime_entry_proxy
+station_capacity_model
+wagon_density_profile
+timetable_structured
+```
+
+Использует lazy loading.
+
+## Station normalizer
+
+Файл:
+
+```text
+services/backend/app/core/station_normalizer.py
+```
+
+Функции:
+
+```text
+normalize_station_name()
+canonical_station_id()
+```
+
+Использует alias config.
+
+---
+
+# 4.2 Snapshot engine
+
+Файл:
+
+```text
+services/backend/app/engine/snapshot_engine.py
+```
+
+Реализовано:
+
+```text
+build_station_snapshot()
+```
+
+Fallback chain:
+
+```text
+1. realtime_entry_proxy
+2. station_flow_15min
+3. station_daily_profile
+```
+
+Snapshot fields:
+
+```text
+station_id
+timestamp
+entries
+data_source
+turnstiles
+escalators
+platform_capacity
+transfer_capacity
+platform_load
+queue_estimate
+over_capacity
+```
+
+Проверено:
+
+```bash
+curl "http://localhost:8000/snapshots/station/28_may?timestamp=2026-02-16T08:00:00"
+```
+
+Ответ включает:
+
+```json
+{
+  "entries": 832,
+  "data_source": "realtime_entry_proxy",
+  "platform_load": 0.1109
+}
+```
+
+Fallback проверен:
+
+```bash
+curl "http://localhost:8000/snapshots/station/28_may?timestamp=2030-01-01T08:00:00"
+```
+
+Ответ включает:
+
+```json
+{
+  "data_source": "station_daily_profile"
+}
+```
+
+---
+
+# 4.3 Snapshot API
+
+Файл:
+
+```text
+services/backend/app/api/snapshots.py
+```
+
+Endpoints:
+
+```text
+GET /snapshots/station/{station_id}
+GET /snapshots/network
+```
+
+Проверено:
+
+```bash
+curl "http://localhost:8000/snapshots/network?timestamp=2026-02-16T08:00:00"
+```
+
+Возвращает все станции.
+
+---
+
+# 4.4 Metadata API
+
+Файл:
+
+```text
+services/backend/app/api/metadata.py
+```
+
+Endpoints:
+
+```text
+GET /stations
+GET /event-types
+GET /operator-actions
+```
+
+Проверено:
+
+```bash
+curl http://localhost:8000/stations
+```
+
+Возвращает 27 станций.
+
+---
+
+# 4.5 Lines API
+
+Файл:
+
+```text
+services/backend/app/api/lines.py
+```
+
+Config:
+
+```text
+services/backend/app/config/metro_lines.yaml
+```
+
+Endpoints:
+
+```text
+GET /lines
+GET /lines/{line_id}/snapshot
+```
+
+Линии:
+
+```text
+red_green_shared
+green
+red
+branch_bakmil
+light_green
+purple
+```
+
+Проверено:
+
+```bash
+curl http://localhost:8000/lines
+curl "http://localhost:8000/lines/green/snapshot?timestamp=2026-02-16T08:00:00"
+```
+
+---
+
+# 4.6 Events engine
+
+Файл:
+
+```text
+services/backend/app/engine/event_detector.py
+```
+
+Реализовано:
+
+```text
+detect_station_events()
+```
+
+Event types из YAML:
+
+```text
+platform_overload_risk
+transfer_congestion_risk
+```
+
+Event output fields:
+
+```text
+event_id
+event_type
+severity
+confidence
+impact_score
+station_id
+timestamp
+title
+description
+recommended_action_ids
+```
+
+---
+
+# 4.7 Severity engine
+
+Файл:
+
+```text
+services/backend/app/engine/severity_engine.py
+```
+
+Реализовано:
+
+```text
+calculate_platform_severity()
+calculate_queue_severity()
+```
+
+Severity thresholds вынесены в:
+
+```text
+services/backend/app/config/severity.yaml
+```
+
+Event noise thresholds вынесены в:
+
+```text
+services/backend/app/config/event_thresholds.yaml
+```
+
+Сейчас:
+
+```yaml
+platform_overload_risk:
+  min_load: 0.10
+
+transfer_congestion_risk:
+  min_queue: 50
+```
+
+Проверено:
+
+```bash
+curl "http://localhost:8000/events/network?timestamp=2026-02-16T08:00:00"
+```
+
+Возвращает события для:
+
+```text
+20_yanvar
+28_may
+nizami
+sahil
+```
+
+---
+
+# 4.8 Events API
+
+Файлы:
+
+```text
+services/backend/app/api/events.py
+services/backend/app/api/events_network.py
+```
+
+Endpoints:
+
+```text
+GET /events/station/{station_id}
+GET /events/network
+```
+
+Работает.
+
+---
+
+# 4.9 Scenario engine
+
+Файл:
+
+```text
+services/backend/app/engine/scenario_engine.py
+```
+
+Endpoint:
+
+```text
+POST /scenarios/sim
+```
+
+Реализовано:
+
+```text
+station_entries modifier
+```
+
+Пример:
+
+```json
+{
+  "timestamp": "2026-02-16T08:00:00",
+  "modifiers": {
+    "station_entries": {
+      "28_may": 1.5
+    }
+  }
+}
+```
+
+Проверено.
+
+Результат:
+
+```text
+28_may entries: 832 → 1248
+platform_load пересчитан
+scenario_flags: ["station_entries"]
+```
+
+Есть также ранее созданный endpoint:
+
+```text
+POST /scenarios/simulate
+GET /scenarios/parameters
+```
+
+но текущий новый endpoint:
+
+```text
+POST /scenarios/sim
+```
+
+является новым вариантом scenario simulation.
+
+---
+
+# 4.10 Scenario parameters
+
+Файл:
+
+```text
+services/backend/app/config/scenario_parameters.yaml
+```
+
+Поддерживаемые параметры:
+
+```text
+entries_multiplier
+capacity_multiplier
+station_closed
+```
+
+Endpoint:
+
+```text
+GET /scenarios/parameters
+```
+
+---
+
+# 4.11 Operator actions
+
+Файлы:
+
+```text
+services/backend/app/api/operator_actions.py
+services/backend/app/engine/operator_action_engine.py
+services/backend/app/schemas/operator_action.py
+```
+
+Endpoint:
+
+```text
+POST /actions/apply
+```
+
+Поддерживаемые action_id:
+
+```text
+redirect_passengers
+increase_train_frequency
+send_staff_to_platform
+open_extra_passage
+send_staff_to_transfer
+```
+
+Проверено:
+
+```bash
+curl -X POST http://localhost:8000/actions/apply \
+  -H "Content-Type: application/json" \
+  -d '{
+    "action_id": "redirect_passengers",
+    "timestamp": "2026-02-16T08:00:00",
+    "station_id": "28_may",
+    "value": 0.25
+  }'
+```
+
+Результат:
+
+```text
+28_may entries: 832 → 624
+platform_load пересчитан
+queue_estimate пересчитан
+```
+
+---
+
+# 4.12 Trains API
+
+Файл:
+
+```text
+services/backend/app/api/trains.py
+```
+
+Endpoint:
+
+```text
+GET /trains/wagon-density?timestamp=...
+```
+
+Возвращает:
+
+```text
+train_id
+avg_load
+max_load
+min_load
+imbalance_score
+wagon_count
+wagons[]
+```
+
+Проверено.
+
+Обнаруженная data issue:
+
+```text
+wagon load может быть > 1.2, например 3.0
+```
+
+Это относится к техдолгу validation/cleaning.
+
+---
+
+# 4.13 Timetable API
+
+Файл:
+
+```text
+services/backend/app/api/timetable.py
+```
+
+Endpoints:
+
+```text
+GET /timetable
+GET /timetable/directions
+GET /timetable/next
+```
+
+Реализовано:
+
+```text
+station alias normalization
+limit for raw timetable output
+next arrivals by station_id + time
+```
+
+Проверено:
+
+```bash
+curl http://localhost:8000/timetable/directions
+curl "http://localhost:8000/timetable/next?station_id=nerimanov&time=08:00"
+```
+
+Работает.
+
+---
+
+# 4.14 AI Recommendation API
+
+Файл:
+
+```text
+services/backend/app/api/recommendations.py
+```
+
+Endpoint:
+
+```text
+POST /recommendations/ai
+```
+
+Статус:
+
+```text
+contract endpoint / placeholder
+```
+
+Возвращает:
+
+```text
+recommendation
+suggested_actions
+confidence
+```
+
+Реальный rule-based или LLM recommendation engine ещё не реализован.
+
+---
+
+## 5. Frontend
+
+Статус:
+
+```text
+не реализован
+```
+
+Папка есть:
+
+```text
+services/frontend/
+```
+
+Makefile placeholder есть.
+
+Frontend ещё не начат.
+
+---
+
+## 6. Что сейчас точно работает
+
+Проверенные команды/API:
+
+```bash
+make preprocess-inspect
+make backend-bup
+curl http://localhost:8000/health
+curl http://localhost:8000/stations
+curl "http://localhost:8000/snapshots/station/28_may?timestamp=2026-02-16T08:00:00"
+curl "http://localhost:8000/snapshots/network?timestamp=2026-02-16T08:00:00"
+curl "http://localhost:8000/events/network?timestamp=2026-02-16T08:00:00"
+curl http://localhost:8000/lines
+curl "http://localhost:8000/lines/green/snapshot?timestamp=2026-02-16T08:00:00"
+curl "http://localhost:8000/trains/wagon-density?timestamp=2026-04-16T08:00:00"
+curl http://localhost:8000/timetable/directions
+curl "http://localhost:8000/timetable/next?station_id=nerimanov&time=08:00"
+curl -X POST http://localhost:8000/actions/apply ...
+curl -X POST http://localhost:8000/scenarios/sim ...
+```
+
+---
+
+## 7. Основные проблемы / техдолг
+
+### Critical
+
+```text
+validate_compact_layer.py отсутствует
+```
+
+### Data quality
+
+```text
+wagon_density_profile.load иногда > 1.2
+```
+
+### Backend cleanup
+
+```text
+есть deprecated FastAPI Query(example=...)
+надо заменить на examples
+```
+
+### Scenario API duplication
+
+Сейчас есть оба подхода:
+
+```text
+POST /scenarios/simulate
+POST /scenarios/sim
+```
+
+Нужно выбрать один контракт.
+
+### Scenario engine
+
+Сейчас `/scenarios/sim` поддерживает только:
+
+```text
+station_entries
+```
+
+Нужно добавить:
+
+```text
+capacity modifiers
+station closure
+line-level modifiers
+event injection
+```
+
+### Events
+
+Сейчас events считаются по baseline snapshot.
+
+Нужно добавить:
+
+```text
+events after scenario simulation
+```
+
+### AI
+
+Сейчас AI endpoint placeholder.
+
+Нужно реализовать:
+
+```text
+rule-based recommendation engine
+event-context recommendation
+operator-action ranking
+```
+
+---
+
+## 8. Что осталось до frontend
+
+Минимально:
+
+```text
+1. выбрать единый scenario endpoint
+2. добавить events recalculation для сценариев
+3. привести API contract к финальному виду
+4. добавить CORS
+5. сделать smoke test script
+```
+
+После этого можно начинать frontend.

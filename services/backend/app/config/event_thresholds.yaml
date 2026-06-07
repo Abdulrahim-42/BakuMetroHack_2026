@@ -1,0 +1,7 @@
+# services/backend/app/config/event_thresholds.yaml
+
+platform_overload_risk:
+  min_load: 0.40
+
+transfer_congestion_risk:
+  min_queue: 100

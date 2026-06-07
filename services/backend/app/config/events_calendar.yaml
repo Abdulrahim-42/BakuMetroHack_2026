@@ -1,0 +1,116 @@
+# events_calendar.yaml
+# Planned events that increase passenger demand at specific stations
+# factor: multiplier on baseline entries (1.0 = no effect, 1.5 = +50%)
+# affected_stations: list of station_ids with elevated demand
+# window_hours_before/after: how many hours before/after event to apply factor
+
+events:
+
+  # ── Football ──────────────────────────────────────────────────────────
+  - name: "FK Qarabağ home match"
+    type: football
+    recurrence: home_matches  # ~15 per season
+    time: "19:00"
+    duration_hours: 2
+    affected_stations:
+      - neftciler        # nearest to Tofiq Bahramov stadium
+      - qara_qarayev
+    factor: 1.65
+    window_hours_before: 1.5
+    window_hours_after: 1.0
+
+  # Neftchi matches use specific dates to avoid overlap with Qarabağ
+  # - name: "Neftchi FK home match"
+  #   dates: ["2026-09-15", "2026-10-03", ...]
+
+  # ── Formula 1 Baku ────────────────────────────────────────────────────
+  - name: "Formula 1 Baku City Circuit — Race Day"
+    type: formula1
+    dates:
+      - "2026-06-07"
+    time: "13:00"
+    duration_hours: 3
+    affected_stations:
+      - sahil
+      - i_ceriseher
+      - nizami
+      - 28_may
+    factor: 2.20
+    window_hours_before: 3.0
+    window_hours_after: 2.0
+
+  - name: "Formula 1 Baku — Qualifying"
+    type: formula1
+    dates:
+      - "2026-06-06"
+    time: "15:00"
+    duration_hours: 2
+    affected_stations:
+      - sahil
+      - i_ceriseher
+      - nizami
+    factor: 1.80
+    window_hours_before: 2.0
+    window_hours_after: 1.5
+
+  # ── Novruz (Azerbaijani New Year, March 20-24) ────────────────────────
+  - name: "Novruz — National holiday"
+    type: national_holiday
+    dates:
+      - "2027-03-20"
+      - "2027-03-21"
+      - "2027-03-22"
+      - "2027-03-23"
+      - "2027-03-24"
+    time: "10:00"
+    duration_hours: 14
+    affected_stations:
+      - sahil
+      - nizami
+      - 28_may
+      - i_ceriseher
+    factor: 1.35
+    window_hours_before: 0
+    window_hours_after: 0
+
+  # ── COP29 / Major international events ───────────────────────────────
+  - name: "COP29 Baku — peak day"
+    type: international_event
+    dates:
+      - "2026-11-11"
+      - "2026-11-12"
+      - "2026-11-18"
+      - "2026-11-19"
+    time: "08:00"
+    duration_hours: 12
+    affected_stations:
+      - koroglu        # nearest to Baku Crystal Hall / Olympic Stadium
+      - neftciler
+      - 28_may
+    factor: 1.50
+    window_hours_before: 1.0
+    window_hours_after: 2.0
+
+  # ── Concerts / Arena events ───────────────────────────────────────────
+  - name: "Major concert — Baku Crystal Hall"
+    type: concert
+    recurrence: major_concerts   # ~4-6 per year
+    time: "20:00"
+    duration_hours: 3
+    affected_stations:
+      - koroglu
+    factor: 1.55
+    window_hours_before: 1.5
+    window_hours_after: 1.5
+
+  - name: "Concert — Heydar Aliyev Center"
+    type: concert
+    recurrence: occasional
+    time: "19:00"
+    duration_hours: 2.5
+    affected_stations:
+      - koroglu
+      - neftciler
+    factor: 1.30
+    window_hours_before: 1.0
+    window_hours_after: 1.0

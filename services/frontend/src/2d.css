@@ -1,0 +1,59 @@
+.metro-scene-container {
+  isolation: isolate;
+}
+
+.bg-grid-animate {
+  animation: metroGridMove 16s linear infinite;
+}
+
+.bg-scanline {
+  animation: metroScan 5s ease-in-out infinite;
+}
+
+.hud-header-cyber {
+  animation: hudPulse 3.8s ease-in-out infinite;
+}
+
+@keyframes metroGridMove {
+  0% {
+    background-position: 0 0, 0 0;
+  }
+
+  100% {
+    background-position: 42px 42px, 42px 42px;
+  }
+}
+
+@keyframes metroScan {
+  0% {
+    opacity: 0.25;
+    transform: translateX(-8%);
+  }
+
+  50% {
+    opacity: 0.75;
+    transform: translateX(8%);
+  }
+
+  100% {
+    opacity: 0.25;
+    transform: translateX(-8%);
+  }
+}
+
+@keyframes hudPulse {
+  0%,
+  100% {
+    box-shadow: 0 16px 42px rgba(0, 0, 0, 0.34),
+      0 0 0 rgba(67, 231, 255, 0);
+  }
+
+  50% {
+    box-shadow: 0 16px 42px rgba(0, 0, 0, 0.34),
+      0 0 34px rgba(67, 231, 255, 0.13);
+  }
+}
+
+.kapasitet strong {
+  text-shadow: 0 0 12px rgba(67, 231, 255, 0.22);
+}

@@ -1,0 +1,31 @@
+# services/backend/app/config/station_aliases.yaml
+aliases:
+  akhmedli: ehmedli
+  avtovaghzal: avtovagzal
+  azadlig_prospekti: azadliq_prospekti
+  darnagul: dernegul
+  elmlar_akademiyasi: elmler_akademiyasi
+  ganjlik: genclik
+  gara_garayev: qara_qarayev
+  hazi_aslanov: hezi_aslanov
+  icherisheher: i_ceriseher
+  inshaatchilar: i_nsaatcilar
+  jafar_jabbarli: cefer_cabbarli
+  khalglar_dostlughu: xalqlar_dostlugu
+  khatai: xetai
+  khocasen: xocesen
+  koroghlu: koroglu
+  memar_ajami: memar_ecemi_y
+  memar_ajami_2: memar_ecemi_b
+  nariman_narimanov: nerimanov
+  neriman_nerimanov: nerimanov
+  neriman_nerimanov_station: nerimanov
+  nasimi: nesimi
+  neftchilar: neftciler
+
+  cefer_cabbarli: cefer_cabbarli
+  xetai: xetai
+  bakmil: bakmil
+  xocesen: xocesen
+  ehmedli: ehmedli
+  hezi_aslanov: hezi_aslanov

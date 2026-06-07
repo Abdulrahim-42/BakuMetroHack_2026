@@ -1,0 +1,55 @@
+# services/backend/app/config/metro_lines.yaml
+lines:
+  red_green_shared:
+    title: Red/Green shared section
+    stations:
+      - 28_may
+      - genclik
+      - nerimanov
+      - ulduz
+      - koroglu
+      - qara_qarayev
+      - neftciler
+      - xalqlar_dostlugu
+      - ehmedli
+      - hezi_aslanov
+
+  green:
+    title: Green line
+    stations:
+      - dernegul
+      - azadliq_prospekti
+      - nesimi
+      - memar_ecemi_y
+      - 20_yanvar
+      - i_nsaatcilar
+      - elmler_akademiyasi
+      - nizami
+      - 28_may
+
+  red:
+    title: Red line
+    stations:
+      - i_ceriseher
+      - sahil
+      - 28_may
+
+  branch_bakmil:
+    title: Bakmil branch
+    stations:
+      - nerimanov
+      - bakmil
+
+  light_green:
+    title: Xatai-Cafer Cabbarli line
+    stations:
+      - cefer_cabbarli
+      - xetai
+
+  purple:
+    title: Purple line
+    stations:
+      - avtovagzal
+      - memar_ecemi_b
+      - 8_noyabr
+      - xocesen

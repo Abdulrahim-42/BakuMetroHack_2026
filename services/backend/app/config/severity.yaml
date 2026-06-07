@@ -1,0 +1,11 @@
+# services/backend/config/severity.yaml
+
+platform_load:
+  info: 0.40
+  warning: 0.60
+  critical: 0.85
+
+queue_estimate:
+  info: 0.10
+  warning: 150
+  critical: 300
